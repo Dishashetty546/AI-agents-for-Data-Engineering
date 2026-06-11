@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: openhands-metadata-framework
+Version: 0.2.0
+Summary: Autonomous Metadata-Driven Data Engineering Framework for Databricks
+Requires-Python: >=3.12
+Requires-Dist: openhands-sdk
+Requires-Dist: openhands-tools
+Requires-Dist: python-dotenv
+Requires-Dist: databricks-sdk
+Requires-Dist: pyspark>=3.5.0

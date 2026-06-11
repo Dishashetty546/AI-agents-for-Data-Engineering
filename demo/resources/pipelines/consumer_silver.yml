@@ -1,0 +1,11 @@
+resources:
+  pipelines:
+    consumer_silver:
+      edition: serverless
+      catalog: ${var.catalog}
+      target_schema: ${var.bronze}
+      configuration:
+        catalog: ${var.catalog}
+        target_schema: ${var.silver}
+      libraries:
+        - glob: "demo/src/consumer/consumer_silver/transformations/*.py"

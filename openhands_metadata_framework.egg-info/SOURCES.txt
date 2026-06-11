@@ -1,0 +1,7 @@
+agent.py
+pyproject.toml
+openhands_metadata_framework.egg-info/PKG-INFO
+openhands_metadata_framework.egg-info/SOURCES.txt
+openhands_metadata_framework.egg-info/dependency_links.txt
+openhands_metadata_framework.egg-info/requires.txt
+openhands_metadata_framework.egg-info/top_level.txt

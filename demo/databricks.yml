@@ -1,0 +1,58 @@
+# This is a Databricks asset bundle definition for demo.
+# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+bundle:
+  name: demo
+  uuid: f3729d75-7e1d-44c6-977f-cbd544c5c66e
+
+include:
+  - resources/**/*.yml
+
+artifacts:
+  python_artifact:
+    type: whl
+    build: uv build --wheel
+
+# Variable declarations. These variables are assigned in the dev/prod targets below.
+variables:
+  catalog:
+    default: ${bundle.target}
+    description: The catalog to use
+  schema:
+    default: demo
+    description: The schema to use
+  input_volume:
+    default: data
+  landing:
+    default: 00_landing
+  bronze:
+    default: 01_bronze
+  silver:
+    default: 02_silver
+
+targets:
+  dev:
+    # The default target uses 'mode: development' to create a development copy.
+    # - Deployed resources get prefixed with '[dev my_user_name]'
+    # - Any job schedules and triggers are paused by default.
+    # See also https://docs.databricks.com/dev-tools/bundles/deployment-modes.html.
+    mode: development
+    default: true
+    workspace:
+      host: ${workspace.host}
+      # host: https://dbc-8586e90d-ff2b.cloud.databricks.com
+    variables:
+      catalog: demo
+      schema: dev
+  prod:
+    mode: production
+    workspace:
+      host: ${workspace.host}
+      # host: https://dbc-8586e90d-ff2b.cloud.databricks.com
+      # We explicitly deploy to /Workspace/Users/ajgladwin2802@gmail.com to make sure we only have a single copy.
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: demo
+      schema: prod
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE

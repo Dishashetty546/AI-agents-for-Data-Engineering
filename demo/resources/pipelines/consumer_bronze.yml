@@ -1,0 +1,13 @@
+resources:
+  pipelines:
+    consumer_bronze:
+      edition: serverless
+      catalog: ${var.catalog}
+      target_schema: ${var.landing}
+      configuration:
+        catalog: ${var.catalog}
+        pipeline_schema: ${var.landing}
+        target_schema: ${var.bronze}
+        volume: ${var.input_volume}
+      libraries:
+        - glob: "demo/src/consumer/consumer_bronze/transformations/*.py"

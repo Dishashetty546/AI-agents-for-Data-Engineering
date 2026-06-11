@@ -1,0 +1,5 @@
+openhands-sdk
+openhands-tools
+python-dotenv
+databricks-sdk
+pyspark>=3.5.0

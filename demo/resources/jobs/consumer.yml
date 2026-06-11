@@ -1,0 +1,20 @@
+resources:
+  jobs:
+    consumer:
+      name: consumer
+      trigger:
+        file_arrival:
+          url: /Volumes/dev/00_landing/data/consumer/
+          paused: true
+      tasks:
+        - task_key: bronze_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.consumer_bronze.id}
+        - task_key: silver_pipeline
+          depends_on:
+            - task_key: bronze_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.consumer_silver.id}
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED

@@ -1,0 +1,93 @@
+Implement the consumer Lakeflow pipeline inside the existing demo/ Databricks asset bundle template in the workspace.
+
+Use task_tracker to plan the work (bundle config, resources, transformations) before creating files.
+Use subagents only when helpful: code-explorer (read-only exploration), bash-runner (shell), general-purpose (mixed). Do not use MCP tools.
+
+Documentation reference (required for syntax):
+  Base site: https://docs.databricks.com/aws/en/
+  Bundle docs: https://docs.databricks.com/dev-tools/bundles/
+  Look up syntax with terminal (curl) or browser. Do not guess API names, YAML keys, or decorators.
+
+Do not add markdown files, tests, CLI argument parsing, or utilities folders.
+Do not modify existing template files except demo/databricks.yml where noted below.
+
+BASE_PATH=C:\Users\gladwin.aj\Downloads\Others\OpenHands
+
+Starting point:
+  demo/ already exists with bundle config, pyproject.toml, tests, and vscode settings.
+  Extend it in place — do not create a separate project folder.
+
+Folder structure to add under demo/:
+
+  demo/
+    databricks.yml          (update existing)
+    resources/
+      jobs/
+      pipelines/
+    src/
+      consumer/
+        consumer_bronze/
+          transformations/
+        consumer_silver/
+          transformations/
+
+Create files according to this structure:
+
+  demo/databricks.yml — keep existing bundle name (demo) and uuid. Extend include patterns so nested resource YAML is picked up. Keep existing artifacts and targets; add any variables and defaults needed by the pipelines and job below.
+
+  demo/resources/jobs/ — one YAML file per workflow job. Add a consumer job that triggers on file arrival, runs the bronze pipeline first, then the silver pipeline as a dependent task.
+
+  demo/resources/pipelines/ — one YAML file per Lakeflow pipeline. Add a bronze pipeline and a silver pipeline for consumer. Each wires catalog/schema variables, points library globs at the matching src transformations folder, and passes configuration keys used by the Python transformations.
+
+  demo/src/{entity}/{entity}_{layer}/transformations/ — one Python file per transformation step. For consumer bronze: landing (ingest + CDC) and bronze (materialized view). For consumer silver: silver cleansing step. Name each file after its step.
+
+Bundle variables to declare in demo/databricks.yml (with defaults):
+
+  catalog: ${bundle.target}
+  schema: demo
+  input_volume: data
+  landing: 00_landing
+  bronze: 01_bronze
+  silver: 02_silver
+
+Pipeline resource metadata (consumer):
+
+  consumer_bronze — serverless; catalog from var.catalog; schema from var.landing; root_path and library glob under src/consumer/consumer_bronze; configuration passes catalog, pipeline_schema (landing), target_schema (bronze), volume (input_volume).
+
+  consumer_silver — serverless; catalog from var.catalog; schema from var.bronze; root_path and library glob under src/consumer/consumer_silver; configuration passes catalog, target_schema (silver).
+
+Job metadata (consumer):
+
+  Name: consumer
+  Trigger: file_arrival, paused, URL /Volumes/dev/00_landing/data/consumer/
+  Tasks: bronze pipeline then silver pipeline (silver depends on bronze)
+  Queue enabled, performance target PERFORMANCE_OPTIMIZED
+
+Entity metadata (consumer transformations):
+
+  Source: JSON at /Volumes/{catalog}/{pipeline_schema}/{volume}/consumer/
+
+  Runtime config keys: catalog, pipeline_schema, volume, target_schema
+
+  Schema fields:
+    consumer_id: integer
+    name: string
+    age: integer
+    gender: string
+    email: string
+    phone: string
+    address: string
+    city: string
+    state: string
+    country: string
+    registration_date: string
+    is_active: boolean
+    operation: string
+
+  Landing step — tables consumer_raw_stream and consumer_cdc_stream; CDC flow cdc_consumer_flow on consumer_id; sequence by ingestion_time; deletes when operation = delete; SCD type 2
+
+  Bronze step — materialized view consumer_mv in {catalog}.{target_schema} from consumer_cdc_stream; current SCD2 rows only; drop operation and ingestion_time; exclude columns starting with __
+
+  Silver step — materialized view consumer_mv in {catalog}.{target_schema} from bronze consumer_mv; drop null consumer_id (expectation valid_consumer); trim string columns name, gender, email, phone, address, city, state, country; phone digits only, Invalid if fewer than 10; registration_date as yyyy-MM-dd date
+
+When finished, list the demo/ folder tree to confirm the new resources and src layout are in place.
